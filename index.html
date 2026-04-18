@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en-us">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Block Blast Puzzle</title>
+    <style>
+        body { margin: 0; padding: 0; background-color: #121212; overflow: hidden; font-family: sans-serif; }
+        
+        /* ÖZEL YÜKLEME EKRANI - HER ŞEYİN ÜSTÜNDE */
+        #custom-loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #1a1a1a; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; 
+            z-index: 99999; /* En üst katmanda kalmasını sağlar */
+            transition: opacity 0.8s ease-out;
+        }
+        
+        .logo-circle {
+            width: 130px; height: 130px; border: 6px solid #4db8ff;
+            border-radius: 50%; display: flex; justify-content: center;
+            align-items: center; font-size: 55px; font-weight: bold;
+            color: #4db8ff; margin-bottom: 25px; 
+            box-shadow: 0 0 30px rgba(77, 184, 255, 0.4);
+        }
+
+        .loading-text { color: white; font-size: 20px; margin-bottom: 12px; letter-spacing: 3px; font-weight: 300; }
+        
+        #progress-container { width: 260px; height: 6px; background-color: #333; border-radius: 10px; overflow: hidden; }
+        #progress-bar-fill { width: 0%; height: 100%; background-color: #4db8ff; box-shadow: 0 0 10px #4db8ff; }
+        
+        .version-tag { position: absolute; bottom: 20px; left: 20px; color: #444; font-size: 13px; font-weight: bold; }
+
+        /* UNITY KANVASI - ARKA PLANDA YÜKLENİR */
+        #unity-container { width: 100%; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
+        canvas { width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+
+    <div id="custom-loader">
+        <div class="logo-circle">BB</div>
+        <div class="loading-text">LOADING <span id="percent-text">0%</span></div>
+        <div id="progress-container">
+            <div id="progress-bar-fill"></div>
+        </div>
+        <div class="version-tag">v.1.0.0</div>
+    </div>
+
+    <div id="unity-container">
+        <canvas id="unity-canvas"></canvas>
+    </div>
+
+    <script>
+        var canvas = document.querySelector("#unity-canvas");
+        var progressBarFill = document.querySelector("#progress-bar-fill");
+        var percentText = document.querySelector("#percent-text");
+        var loaderScreen = document.querySelector("#custom-loader");
+
+        var buildUrl = "https://cdn.jsdelivr.net/gh/block-blast-fastx/ok@main/Build";
+        var loaderUrl = buildUrl + "/BlockBlast1.1-8.loader.js";
+        var config = {
+            dataUrl: buildUrl + "/BlockBlast1.1-8.data.unityweb",
+            frameworkUrl: buildUrl + "/BlockBlast1.1-8.framework.js.unityweb",
+            codeUrl: buildUrl + "/BlockBlast1.1-8.wasm.unityweb",
+            streamingAssetsUrl: "StreamingAssets",
+            companyName: "reun",
+            productName: "Block Blast Puzzle",
+            productVersion: "1.1",
+        };
+
+        var script = document.createElement("script");
+        script.src = loaderUrl;
+        script.onload = () => {
+            createUnityInstance(canvas, config, (progress) => {
+                // Unity'nin yükleme verisini alıp barı dolduruyoruz
+                var totalProgress = Math.round(progress * 100);
+                progressBarFill.style.width = totalProgress + "%";
+                percentText.innerText = totalProgress + "%";
+            }).then((unityInstance) => {
+                // KRİTİK NOKTA: Unity tamamen hazır olduğunda (0.5 saniye ek bekletme ile) ekranı kaldırıyoruz
+                setTimeout(() => {
+                    loaderScreen.style.opacity = "0"; // Yumuşak geçişle kaybolur
+                    setTimeout(() => {
+                        loaderScreen.style.display = "none";
+                    }, 800);
+                }, 1000); // 1 saniye daha bekle ki Unity splash ekranı arkada tamamen bitsin
+            }).catch((message) => {
+                console.error(message);
+            });
+        };
+        document.body.appendChild(script);
+    </script>
+</body>
+</html>
